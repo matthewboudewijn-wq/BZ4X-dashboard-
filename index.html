@@ -830,6 +830,7 @@ details p,details button{margin-top:10px}
   <dialog id="settings" aria-labelledby="set-title">
     <form class="modal" id="prefs">
       <div class="bar-heading"><h2 id="set-title">Instellingen</h2><button type="button" class="icon-button" data-action="close" aria-label="Sluiten"><i data-icon="close"></i></button></div>
+      <button type="button" class="secondary" id="demo-toggle" data-action="toggleDemo" style="width:100%;margin-bottom:16px">Demo starten</button>
       <div id="range-box">
         <div class="planned">
           <div><span id="range-title">Geschat bereik</span><strong id="range-km">–</strong></div>
@@ -2428,7 +2429,7 @@ function status(){
   id('choose').disabled=false
   show('end',active||demo)
   text('end',demo?'Demo stoppen':linking?'Annuleren':'Verbinding verbreken')
-  show('try-demo',!active&&!demo&&!book.drive.last)
+  show('try-demo',!active&&!demo)
   show('diagnostic',active||log.length>0)
   refreshLog()
 }
@@ -2442,7 +2443,8 @@ function trace(cmd,s){
   if(!logFrame)logFrame=requestAnimationFrame(()=>{logFrame=0;refreshLog()})
 }
 function startDemo(charging=false){
-  if(reader||autoLink.device||book.drive.last)return
+  if(reader||state.mode==='live'||state.mode==='linking')return
+  if(autoLink.device)autoLink.stop()
   source='demo'
   chargingDemo=charging
   id('toyota-km').value=''
@@ -2515,6 +2517,8 @@ function resumeLink(){
   paint()
 }
 function showOdo(n){
+  text('demo-toggle',state.mode==='demo'?'Demo stoppen':'Demo starten')
+  if(state.mode==='demo'){id('odo').textContent=' · 25.000 km (demo)';return}
   if(n===undefined){try{n=Number(localStorage.getItem('bz4x.odo'))}catch{n=0}}
   id('odo').textContent=' · '+(n>0?fmt(n)+' km':state.mode==='demo'?'25.000 km (demo)':'– km')
 }
@@ -2776,6 +2780,12 @@ const actions={
   choose,
   end(){finish();id('connection').close()},
   demo(){id('connection').close();startDemo()},
+  toggleDemo(){
+    if(reader||state.mode==='live'||state.mode==='linking'){toast('Verbreek eerst de verbinding met de auto');return}
+    id('settings').close()
+    if(state.mode==='demo')finish()
+    else{startDemo();navigate('overzicht')}
+  },
   swapDemo(){
     if(state.mode==='demo'||(state.mode==='off'&&!drive.history.length))startDemo(state.mode!=='demo'||!chargingDemo)
   },
